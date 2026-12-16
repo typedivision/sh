@@ -130,6 +130,13 @@ predictable. Some aspects of the format can be configured via printer flags.
 	Statements formatted on a single line, such as *f() { foo; }* or
 	*if true; then foo; fi*, are not affected.
 
+*-ns*, *--never-split*
+	Never split statements onto separate lines. Newlines already present
+	in the input are kept, but the printer does not add any to separate
+	statements or to open blocks. Statements which share a line in the input
+	are joined with a semicolon. Heredocs are not joined with the statements
+	which follow them.
+
 *-mn*, *--minify*
 	Minify the code to reduce its size (implies *-s*).
 

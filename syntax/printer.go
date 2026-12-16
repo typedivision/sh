@@ -98,6 +98,13 @@ func FunctionNextLine(enabled bool) PrinterOption {
 	return func(p *Printer) { p.funcNextLine = enabled }
 }
 
+// NeverSplit will prevent any additional newlines, such as those which
+// separate statements in a block or the opening token of a multi-line block.
+// Newlines which are already in the input are kept.
+func NeverSplit(enabled bool) PrinterOption {
+	return func(p *Printer) { p.neverSplit = enabled }
+}
+
 // BlockNextLine will place the opening token of any statement which spans
 // multiple lines on the next line: the brace opening a function's body,
 // as well as "then" and "do". For example:
@@ -343,6 +350,7 @@ type printerOptions struct {
 	singleLine     bool
 	funcNextLine   bool
 	blockNextLine  bool
+	neverSplit     bool
 }
 
 // Printer holds the internal state of the printing mechanism of a
@@ -738,6 +746,18 @@ func (p *Printer) holdHeredocs(f func()) {
 	p.pendingHdocs = nil
 	f()
 	p.pendingHdocs = append(outer, p.pendingHdocs...)
+}
+
+// hasHdoc reports whether s has a heredoc.
+func hasHdoc(s *Stmt) bool {
+	found := false
+	Walk(s, func(node Node) bool {
+		if r, ok := node.(*Redirect); ok && (r.Op == Hdoc || r.Op == DashHdoc) {
+			found = true
+		}
+		return !found
+	})
+	return found
 }
 
 // hasUnclosedHdoc reports whether s has a heredoc without its closing word.
@@ -2141,7 +2161,14 @@ func (p *Printer) stmtList(stmts []*Stmt, last []Comment) {
 			p.advanceLine(c.Pos().Line())
 		}
 		p.comments(endComs...)
-		p.wantNewline = true
+		if !p.neverSplit || hasHdoc(s) {
+			// Heredoc bodies are printed after a newline, so such statements
+			// are never joined with the ones which follow.
+			p.wantNewline = true
+		} else if i < len(stmts)-1 && !p.wroteSemi && stmts[i+1].Pos().Line() == s.End().Line() {
+			p.w.WriteByte(';')
+			p.wantSpace = spaceRequired
+		}
 	}
 	if len(stmts) == 1 && !sep {
 		p.wantNewline = false
@@ -2245,7 +2272,7 @@ func (p *Printer) doBlock(startLine uint, short bool, doPos Pos, do []*Stmt, las
 
 func (p *Printer) nestedStmts(stmts []*Stmt, last []Comment, closing Pos) {
 	p.incLevel()
-	if p.stmtsForceNewline(stmts, last, closing) {
+	if !p.neverSplit && p.stmtsForceNewline(stmts, last, closing) {
 		p.wantNewline = true
 	}
 	p.stmtList(stmts, last)

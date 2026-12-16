@@ -99,6 +99,7 @@ var (
 	keepPadding = formatFlagVal("kp", "keep-padding", false, flag.BoolVar)
 	funcNext    = formatFlagVal("fn", "func-next-line", false, flag.BoolVar)
 	blockNext   = formatFlagVal("bl", "block-next-line", false, flag.BoolVar)
+	neverSplit  = formatFlagVal("ns", "never-split", false, flag.BoolVar)
 	minify      = formatFlagVal("mn", "minify", false, flag.BoolVar)
 
 	// Utility flags.
@@ -151,7 +152,8 @@ Printer options:
   -kp, --keep-padding      keep column alignment paddings
   -fn, --func-next-line    function opening braces are placed on a separate line (deprecated; use -bl)
   -bl, --block-next-line   multi-line block opening tokens like '{', 'then', and 'do' are placed on a separate line
-  -mn, --minify             minify the code to reduce its size (implies -s)
+  -ns, --never-split       no (line) splitting, disables adding newlines to the input
+  -mn, --minify            minify the code to reduce its size (implies -s)
 
 Utilities:
 
@@ -223,6 +225,7 @@ For more information and to report bugs, see https://github.com/mvdan/sh.
 		syntax.KeepPadding(keepPadding.val)(printer)
 		syntax.FunctionNextLine(funcNext.val)(printer)
 		syntax.BlockNextLine(blockNext.val)(printer)
+		syntax.NeverSplit(neverSplit.val)(printer)
 	}
 
 	// Decide whether or not to use color for the diff output,
@@ -503,6 +506,7 @@ func propsOptions(lang syntax.LangVariant, props editorconfig.Section) (_ syntax
 	syntax.KeepPadding(props.Get("keep_padding") == "true")(printer)
 	syntax.FunctionNextLine(props.Get("function_next_line") == "true")(printer)
 	syntax.BlockNextLine(props.Get("block_next_line") == "true")(printer)
+	syntax.NeverSplit(props.Get("never_split") == "true")(printer)
 
 	minify := props.Get("minify") == "true"
 	syntax.Minify(minify)(printer)

@@ -1,0 +1,66 @@
+stdin never-split-input
+exec shfmt -ns
+cmp stdout never-split-output-golden
+
+stdin never-split-input
+exec shfmt --never-split
+cmp stdout never-split-output-golden
+
+stdin never-split-input
+exec shfmt -ns -mn
+cmp stdout never-split-minify-golden
+
+-- never-split-input --
+a
+b; c
+f() {
+	x
+	y
+}
+cat <<EOF; d
+body
+EOF
+if cond; then
+	foo
+fi
+case $x in
+-O | --opt)
+	echo
+	;;
+esac
+-- never-split-output-golden --
+a
+b; c
+f() {
+	x
+	y
+}
+cat <<EOF
+body
+EOF
+d
+if cond; then
+	foo
+fi
+case $x in
+-O | --opt)
+	echo
+	;;
+esac
+-- never-split-minify-golden --
+a
+b; c
+f(){
+x
+y
+}
+cat <<EOF
+body
+EOF
+d
+if cond;then
+foo
+fi
+case $x in
+-O|--opt)echo
+esac
