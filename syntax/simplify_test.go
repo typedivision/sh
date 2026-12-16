@@ -65,6 +65,23 @@ var simplifyTests = [...]simplifyTest{
 	noSimple("( (sts) >f)"),
 	noSimple("(\n\tx\n\t(sts)\n)"),
 
+	// params
+	{"${foo}", "$foo"},
+	{"${foo}bar", "${foo}bar"},
+	{"${foo}_bar", "${foo}_bar"},
+	{"${foo}1", "${foo}1"},
+	{"${foo}-bar", "$foo-bar"},
+	{"${foo}$bar", "$foo$bar"},
+	{`"${foo}"`, `"$foo"`},
+	{`"${foo}bar"`, `"${foo}bar"`},
+	{"${foo}${bar}", "$foo$bar"},
+	noSimple("${foo:-bar}"),
+	noSimple("${#foo}"),
+	{"${1}", "$1"},
+	{"${1}0", "${1}0"},
+	noSimple("${1}x"),
+	noSimple("${10}"),
+
 	// strings
 	noSimple(`"foo"`),
 	noSimple(`"foo$bar"`),

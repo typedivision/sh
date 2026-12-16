@@ -16,6 +16,7 @@ import "strings"
 //	Remove redundant quotes                  [[ "$var" == str ]]
 //	Merge negations with unary operators     [[ ! -n $var ]]
 //	Use single quotes to shorten literals    "\$foo"
+//	Remove braces from plain params          ${foo} -> $foo
 func Simplify(n Node) bool {
 	s := simplifier{inIndex: make(map[ArithmExpr]bool)}
 	for node := range Preorder(n) {
@@ -99,6 +100,9 @@ func (s *simplifier) visit(node Node) {
 		node.Stmts = s.inlineSubshell(node.Stmts)
 	case *Word:
 		node.Parts = s.simplifyWord(node.Parts)
+		s.shortenParams(node.Parts)
+	case *DblQuoted:
+		s.shortenParams(node.Parts)
 	case *TestClause:
 		node.X = s.removeParensTest(node.X)
 		node.X = s.removeNegateTest(node.X)
@@ -171,6 +175,36 @@ parts:
 		}
 	}
 	return wps
+}
+
+// shortenParams turns ${foo} into $foo when the braces are not needed. The
+// braces must stay if the following part would continue the name, as $foobar
+// is a different parameter than ${foo}bar.
+func (s *simplifier) shortenParams(wps []WordPart) {
+	for i, wp := range wps {
+		pe, _ := wp.(*ParamExp)
+		if pe == nil || pe.Short || !pe.simple() {
+			continue
+		}
+		// Like the printer's minify path, allow a valid name or a single
+		// special parameter such as ${1}, but not ${10}.
+		if name := pe.Param.Value; !ValidName(name) && len(name) != 1 {
+			continue
+		}
+		if i+1 < len(wps) {
+			if lit, _ := wps[i+1].(*Lit); lit != nil && lit.Value != "" {
+				if isNameByte(lit.Value[0]) {
+					continue
+				}
+			}
+		}
+		s.modified = true
+		pe.Short = true
+	}
+}
+
+func isNameByte(c byte) bool {
+	return c == '_' || '0' <= c && c <= '9' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
 }
 
 func (s *simplifier) removeParensArithm(x ArithmExpr) ArithmExpr {

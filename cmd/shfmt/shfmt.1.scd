@@ -93,7 +93,10 @@ predictable. Some aspects of the format can be configured via printer flags.
 	Shorthand for *-ln=posix*.
 
 *-s*, *--simplify*
-	Simplify the code.
+	Simplify the code. Redundant syntax is removed, such as useless
+	parentheses, duplicate subshells, and quotes in *[[ ]]*. Braces are
+	removed from plain parameters, so *${foo}* becomes *$foo*, unless they
+	are needed, as in *${foo}bar*.
 
 ## Printer flags
 
