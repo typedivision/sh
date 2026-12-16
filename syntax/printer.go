@@ -2168,6 +2168,7 @@ func (p *Printer) stmtList(stmts []*Stmt, last []Comment) {
 		} else if i < len(stmts)-1 && !p.wroteSemi && stmts[i+1].Pos().Line() == s.End().Line() {
 			p.w.WriteByte(';')
 			p.wantSpace = spaceRequired
+			p.wroteSemi = true
 		}
 	}
 	if len(stmts) == 1 && !sep {

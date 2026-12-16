@@ -28,6 +28,9 @@ case $x in
 	echo
 	;;
 esac
+case $x in
+a) echo "out"; exit ;;
+esac
 -- never-split-output-golden --
 a
 b; c
@@ -47,6 +50,9 @@ case $x in
 	echo
 	;;
 esac
+case $x in
+a) echo "out"; exit ;;
+esac
 -- never-split-minify-golden --
 a
 b; c
@@ -63,4 +69,7 @@ foo
 fi
 case $x in
 -O|--opt)echo
+esac
+case $x in
+a)echo "out"; exit
 esac
